@@ -571,5 +571,20 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT o.ShipCountry, count(DISTINCT o.OrderID) AS orders_with_mayumis
+        FROM orders AS o
+        JOIN order_details AS d ON d.OrderID = o.OrderID
+        JOIN products AS p ON p.ProductID = d.ProductID
+        JOIN suppliers AS s ON s.SupplierID = p.SupplierID
+        WHERE s.CompanyName = 'Mayumi''s'
+        GROUP BY o.ShipCountry
+        ORDER BY orders_with_mayumis DESC
+    """)
+    return
+
+
 if __name__ == "__main__":
     app.run()
