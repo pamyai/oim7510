@@ -216,6 +216,39 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT count(*) AS number_of_towns
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+    """)
+    return
+
+
+@app.cell
+def _(ask, towns_database):
+    ask(towns_database, """
+        SELECT t.name, t.county, t.population, c.population AS county_population,
+               round(100.0 * t.population / c.population, 1) AS share_of_county_percent
+        FROM towns AS t
+        JOIN counties AS c ON t.county = c.name
+        ORDER BY share_of_county_percent DESC
+        LIMIT 5
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    The count without `LIMIT` is 351, the same as the number of rows in `towns`, because every town names a county that exists in `counties`. `JOIN` keeps a row only when it finds a match, and here every town finds exactly one, so no town is dropped and none is duplicated.
+
+    Nantucket's share is exactly 100 because Nantucket is the only town in Nantucket County: the county's population and the town's population are the same number, so dividing one by the other gives 1, or 100%.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -273,6 +306,17 @@ def _(mo):
     *Check yourself: four territories, Columbia, Bentonville, Dallas and Austin.*
 
     **Going further.** List the employees with the number of territories each covers, and check that the counts add up to the rows of `employee_territories`. Then find the same four territories with `WHERE NOT EXISTS (...)`.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT t.TerritoryID, t.TerritoryDescription
+        FROM territories AS t
+        LEFT JOIN employee_territories AS e ON e.TerritoryID = t.TerritoryID
+        WHERE e.TerritoryID IS NULL
     """)
     return
 
@@ -374,6 +418,17 @@ def _(mo):
     *Check yourself: the USA first, with 573,251.00, and the 21 countries add up to 4,047,470.50, the total in `orders`.*
 
     **Going further.** Build one row per order with its freight and its number of lines, by counting the lines first and joining the counts to `orders`.
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT ShipCountry, sum(Freight) AS total_freight
+        FROM orders
+        GROUP BY ShipCountry
+        ORDER BY total_freight DESC
     """)
     return
 
@@ -582,6 +637,17 @@ def _(ask, northwind_database):
         WHERE s.CompanyName = 'Mayumi''s'
         GROUP BY o.ShipCountry
         ORDER BY orders_with_mayumis DESC
+    """)
+    return
+
+
+@app.cell
+def _(ask, northwind_database):
+    ask(northwind_database, """
+        SELECT column_name, data_type
+        FROM information_schema.columns
+        WHERE table_name = 'territories'
+        ORDER BY column_name
     """)
     return
 
