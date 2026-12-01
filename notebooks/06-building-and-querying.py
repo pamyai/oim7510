@@ -100,7 +100,7 @@ def _(mo, pl, requests):
         town_rows = pl.DataFrame(_records).select(town_columns)
 
     county_rows.shape, town_rows.shape
-    return
+    return (town_rows,)
 
 
 @app.cell(hide_code=True)
@@ -475,6 +475,33 @@ def _(ask):
         GROUP BY county
         ORDER BY total_population DESC
     """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Going further**
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("""
+        SELECT county, max(average_single_family_bill_dollars) AS highest_bill
+        FROM towns
+        GROUP BY county
+        ORDER BY highest_bill DESC
+    """)
+    return
+
+
+@app.cell
+def _(pl, town_rows):
+    town_rows.group_by("county").agg(
+        pl.col("average_single_family_bill_dollars").max().alias("highest_bill")
+    ).sort("highest_bill", descending=True)
     return
 
 
