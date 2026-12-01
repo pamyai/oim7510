@@ -440,6 +440,44 @@ def _(mo):
     return
 
 
+@app.cell
+def _(ask):
+    ask("""
+        SELECT t.county, count(*) AS computed_towns, c.towns AS listed_towns
+        FROM towns t JOIN counties c ON t.county = c.name
+        GROUP BY t.county, c.towns
+        ORDER BY computed_towns DESC
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    The sum has to equal 351, the number of rows in `towns`, because `GROUP BY` sorts every row in `towns` into exactly one group — the group for its own county — and never leaves a row out or puts it in two groups. Adding up the counts of all the groups is the same as counting every row in the table once.
+    """)
+    return
+
+
+@app.cell
+def _(ask):
+    ask("""
+        SELECT
+            county,
+            sum(population) AS total_population,
+            sum(CASE WHEN average_single_family_bill_dollars > 10000 THEN population ELSE 0 END)
+                AS population_in_high_bill_towns,
+            round(
+                100.0 * sum(CASE WHEN average_single_family_bill_dollars > 10000 THEN population ELSE 0 END)
+                / sum(population), 1
+            ) AS percent_in_high_bill_towns
+        FROM towns
+        GROUP BY county
+        ORDER BY total_population DESC
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
