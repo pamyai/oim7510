@@ -641,16 +641,5 @@ def _(ask, northwind_database):
     return
 
 
-@app.cell
-def _(ask, northwind_database):
-    ask(northwind_database, """
-        SELECT column_name, data_type
-        FROM information_schema.columns
-        WHERE table_name = 'territories'
-        ORDER BY column_name
-    """)
-    return
-
-
 if __name__ == "__main__":
     app.run()
