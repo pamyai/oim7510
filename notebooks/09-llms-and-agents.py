@@ -186,7 +186,7 @@ def _(mo):
 @app.cell
 def _(count_next_letters, random, town_names):
     LETTERS_LOOKED_AT = 1
-    TEMPERATURE = 1
+    TEMPERATURE = 2.0
 
     _generator = random.Random(7)
     _counts = count_next_letters(town_names, LETTERS_LOOKED_AT)
@@ -195,6 +195,32 @@ def _(count_next_letters, random, town_names):
     ]
     real_towns_made = sum(made in town_names for made in made_names)
     made_names, f"{real_towns_made} of 12 are real towns"
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **A1.** I expected more real towns from `LETTERS_LOOKED_AT = 3`, and that is what happened: with 1 letter, 0 of 12 names were real towns; with 3 letters, 7 of 12 were. With more letters of context, the model has seen each context fewer times, and more often only one letter ever followed it, so it ends up copying real town names instead of inventing new ones.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **A2.** With `LETTERS_LOOKED_AT = 1`, lowering `TEMPERATURE` to `0.3` made the names more repetitive and more ordinary-looking: *m, wan, bon, burton*, built mostly from the most common letter pairs, and several names are very short. Raising it to `2.0` made the names longer and stranger, with rare letter combinations that almost never occur in English: *gashfinachestin, nblepexfonen*. Low temperature narrows the model's choices down to its favorite letters; high temperature spreads the choice out and lets unlikely letters through more often.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **A3.** The fake ones were *whatham, marlton, nortown, barnster, wobury*.
+
+    `whatham` sounds most like a real Massachusetts town, because of the *-ham* ending shared by real towns such as Wrentham, Needham, Dedham and Waltham. To tell that it is not a real town, a person would need to already know the actual list of 351 town names - nothing about the word itself gives it away, since it follows the same naming pattern as towns that are real.
+    """)
     return
 
 
