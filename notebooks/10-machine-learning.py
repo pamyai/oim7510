@@ -882,6 +882,27 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    **C1** this kind of model needs a row whose answer isn't known yet, and this product doesn't have one.
+
+    **C2**
+    if the product were extended to add one, a natural candidate is: predict next month's cups sold for an existing drink, since every past month already has a true answer once the month ends.
+
+    Rows: one row per drink per month.
+
+    Features: this month's cups sold, the drink's 3-month average, and the month of year (summer drinks spike differently than winter ones).
+
+    Target: next month's cups sold.
+
+    Baseline: predict that next month equals this month (a "no change" guess), the simplest prediction you could make without a model.
+
+    Test, before showing it to a user: train on the first months of the 12, and check the prediction against the held-out last month or two, the same way this notebook holds out September–November and never looks at it until the model is chosen. Only after that check would the product show a forecast, alongside how far off the baseline and the model were on that held-out month, so whoever reads the forecast knows how much to trust it.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     # 9. Traditional Machine Learning and Deep Learning
 
     **Deep learning** trains a **neural network**, a model made of many layers of simple calculations, on large amounts of raw data. The language model in notebook 9 is one.
@@ -949,6 +970,11 @@ def _(mo):
     - [ ] I can explain why the test rows are used once, at the end
     - [ ] I can explain when to use traditional machine learning and when a model someone already trained
     """)
+    return
+
+
+@app.cell
+def _():
     return
 
 
