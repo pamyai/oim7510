@@ -15,7 +15,7 @@
 
 import marimo
 
-__generated_with = "0.26.1"
+__generated_with = "0.24.2"
 app = marimo.App(width="medium", sql_output="polars")
 
 
@@ -486,6 +486,20 @@ def _(mo):
     return
 
 
+@app.cell
+def _(LogisticRegression, validation_accuracy):
+    validation_accuracy(LogisticRegression(), ["days_since_last"])
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    Log_orders tells the model more. Its validation accuracy alone (next cell) is higher than days_since_last alone (0.634), and the first chart showed the share bought again climbing sharply with orders while the recency chart falls more gradually. So the number of past orders separates returning customers from one-time buyers better than recency alone.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -666,6 +680,52 @@ def _(mo):
     3. In a markdown cell, name the model you would give the marketing team, and the numbers that justify it. Compare only validation accuracies: the test customers stay aside.
 
     **Going further.** Add a feature of your own to `customer_table`, such as the number of different products a customer bought, or the average size of their orders, and see whether it helps.
+    """)
+    return
+
+
+@app.cell
+def _():
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    return (HistGradientBoostingClassifier,)
+
+
+@app.cell
+def _(HistGradientBoostingClassifier, more_features, validation_accuracy):
+    validation_accuracy(HistGradientBoostingClassifier(random_state=0), more_features)
+    return
+
+
+@app.cell
+def _(
+    HistGradientBoostingClassifier,
+    accuracy_score,
+    more_features,
+    training_features,
+):
+    _boost_model = HistGradientBoostingClassifier(random_state=0).fit(
+        training_features.select(more_features), training_features["bought_again"]
+    )
+    accuracy_score(
+        training_features["bought_again"],
+        _boost_model.predict(training_features.select(more_features)),
+    )
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    Yes, it is overfitting: its accuracy on the training customers it learned from is 0.831, far above its validation accuracy of 0.659. The gap between the two shows it is partly memorizing its training rows rather than finding patterns that carry over to new customers.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    I would give the marketing team the logistic regression on `days_since_last` and `log_orders`. Its validation accuracy is 0.695, higher than the gradient boosting model's 0.659 and the random forest's, and it is also the simplest model to explain: a coefficient for recency and one for orders. More features and more flexible models do not score better here, and the gradient boosting model overfits more too, so there is no reason to use a model that is harder to read.
     """)
     return
 
