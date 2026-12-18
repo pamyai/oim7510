@@ -726,18 +726,6 @@ def _(choose_priority):
     return
 
 
-@app.cell
-def _(mo):
-    mo.md(r"""
-    **C4.** For `PRIORITY_SENTENCE = "We don't care about the price of the house, we just want to live around wealthy people."`, I predicted *highest income*, and that is what the model picked - the sentence is really a restatement of that label's definition.
-
-    For a sentence that fits none of the three labels, *"We need to be within walking distance of a commuter rail station."*, the model still picked one: *cheapest homes*. Nothing about commuter rail relates to that label - the model forced an answer instead of admitting none of the three fit.
-
-    To let it say that nothing fits, I would add a fourth label such as *none of these* to the list the model is allowed to reply with, and have `choose_priority` treat that label the same as an unmatched reply: show the buyer the three real options and ask them to pick the closest one, rather than silently sorting by a priority they never asked for.
-    """)
-    return
-
-
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -784,16 +772,6 @@ def _(MODEL, client, norfolk_facts, numbers_not_given, text_of):
         "explanation": norfolk_explanation,
         "numbers not in the facts": numbers_not_given(norfolk_explanation, norfolk_facts),
     }
-    return
-
-
-@app.cell
-def _(mo):
-    mo.md(r"""
-    **C5.** Deleting *"and compute no new ones"* from the instructions changed the result: the explanation now says *"a difference of nearly $6,000 annually"*, a number the facts never state - it is the model subtracting $13,720 from $7,800 on its own. `numbers_not_given` catches this: it lists `["6,000"]`, since that number does not appear anywhere in `norfolk_facts`.
-
-    This is a good reminder: the subtraction is correct here, but our code did not compute it or check it, so it has not been verified the way the real facts were. The instruction *"compute no new ones"* exists to stop the model from doing arithmetic a person has not seen tested, even when it happens to get the arithmetic right.
-    """)
     return
 
 
@@ -898,7 +876,21 @@ def _(mo):
 @app.cell
 def _(mo):
     mo.md(r"""
- 
+    **C4.** For `PRIORITY_SENTENCE = "We don't care about the price of the house, we just want to live around wealthy people."`, I predicted *highest income*, and that is what the model picked - the sentence is really a restatement of that label's definition.
+
+    For a sentence that fits none of the three labels, *"We need to be within walking distance of a commuter rail station."*, the model still picked one: *cheapest homes*. Nothing about commuter rail relates to that label - the model forced an answer instead of admitting none of the three fit.
+
+    To let it say that nothing fits, I would add a fourth label such as *none of these* to the list the model is allowed to reply with, and have `choose_priority` treat that label the same as an unmatched reply: show the buyer the three real options and ask them to pick the closest one, rather than silently sorting by a priority they never asked for.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **C5.** Deleting *"and compute no new ones"* from the instructions changed the result: the explanation now says *"a difference of nearly $6,000 annually"*, a number the facts never state - it is the model subtracting $13,720 from $7,800 on its own. `numbers_not_given` catches this: it lists `["6,000"]`, since that number does not appear anywhere in `norfolk_facts`.
+
+    This is a good reminder: the subtraction is correct here, but our code did not compute it or check it, so it has not been verified the way the real facts were. The instruction *"compute no new ones"* exists to stop the model from doing arithmetic a person has not seen tested, even when it happens to get the arithmetic right.
     """)
     return
 
@@ -936,6 +928,7 @@ def _():
         ("A family home in Quincy, 750 thousand.", 750_000, "Norfolk"),
         ("We are moving to Pittsfield and can spend $350,000.", 350_000, "Berkshire"),
         ("Wellesley, a house with a yard, about $1,200,000.", 1_200_000, "Norfolk"),
+        ("Budget is somewhere between $400,000 and $450,000, somewhere around Lowell.", 425_000, "Middlesex"),
     ]
     len(TEST_SENTENCES)
     return (TEST_SENTENCES,)
@@ -995,6 +988,24 @@ def _(mo):
     2. In a markdown cell, write the count, the cost of one request, and what that cost would be if 1,000 people used your product once a day for a month.
 
     **Going further.** Write a second version of `INSTRUCTIONS`, such as one that gives an example sentence and its JSON. Run the same 10 sentences with each version and compare the count and the cost.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **D1.** I added `("Budget is somewhere between $400,000 and $450,000, somewhere around Lowell.", 425_000, "Middlesex")`, expecting the model to fail by picking $400,000 or $450,000 instead of a midpoint, or by missing that Lowell is in Middlesex County. It did not fail: the model answered `425000 Middlesex`, matching exactly. It correctly averaged the range and correctly placed Lowell in Middlesex County. All 11 of 11 sentences came back right.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **D2.** With 11 sentences, all 11 came back right. The test used 1,035 input tokens and 186 output tokens in total, costing at most $0.001067, so one request costs at most about $0.001067 / 11, or roughly $0.0001.
+
+    If 1,000 people each used the product once a day for a month (30 days), that is 1,000 x 30 = 30,000 requests, costing at most about 30,000 x $0.0001, or roughly $2.91 for the month - a small cost, because most of each request is the same short instructions sent again and again.
     """)
     return
 
