@@ -324,6 +324,26 @@ def _(mo):
     return
 
 
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **B1.** This matches the check-yourself: loss started at 2.98 and would have been near 3.1 a step or two earlier, and the made-up names included *bongham*, *wentham*, *bratham* and *neston*, exactly as described.
+
+    **B2.** A pattern nobody told it about: many of its invented names end in *-ham* or *-ston* (*bongham, angham, bratham, wentham, marngham, neston, oropon*), the same endings real Massachusetts towns use (Dedham, Wrentham, Waltham; Weston, Royalston, Williamstown). Nobody told the model that towns are often named with these endings - it picked that up only from counting letters in the 351 real names.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **B3.** Changing `temperature` from `0.5` to `1.0` (keeping `num_steps = 1000`) did not change the loss - it ended at 2.98 either way, since temperature only affects how names are sampled after training, not training itself. But the names got stranger and less town-like: *deatham, noudrhanf, sanckbre, pewock, easthbrkfilesher*, with fewer of the `-ham`/`-ston` endings and more unlikely letter combinations, the same effect temperature had on the counting model in part 1.
+
+    Changing `num_steps` from `1000` to `200` (keeping `temperature = 1.0`) left the model undertrained: the loss only fell to 2.65, well above the roughly 2.98 reached at step 1000, and higher loss means the model is still more surprised by the real next letter in each name. The names it produced were close to meaningless, with almost no recognizable endings: *chasong, nlndter, furbifld, darorm, eaxtertelgld*. With fewer steps the model has not yet learned the patterns in the 351 names.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -392,8 +412,16 @@ def _():
     def text_of(model_reply):
         return "".join(block.text for block in model_reply.content if block.type == "text")
 
-    SENTENCE = "Two children, a house around 800,000 dollars, close to Boston."
+    SENTENCE = "Young family, good schools, somewhere near Worcester, budget about $425,000."
     return SENTENCE, text_of
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    reply should be something our code can use to filter the towns - yes. maybe a few towns around boston that is not too expensive. like Quincy
+    """)
+    return
 
 
 @app.cell
@@ -461,7 +489,7 @@ def _(MODEL, client, county_names, json, text_of):
             return {"not a JSON object": text_of(model_reply)}, model_reply
         return values, model_reply
 
-    return (ask_for_values,)
+    return ask_for_values, read_json
 
 
 @app.cell
@@ -665,7 +693,7 @@ def _(mo):
 
 @app.cell
 def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
-    PRIORITY_SENTENCE = "We just want the smallest property tax bill we can find."
+    PRIORITY_SENTENCE = "We don't care about the price of the house, we just want to live around wealthy people."
 
     def choose_priority(sentence):
         model_reply = client.messages.create(
@@ -688,6 +716,25 @@ def _(MODEL, PRIORITIES, client, text_of, towns_by_priority):
         if _label
         else "No label matched. Ask the buyer again.",
     )
+    return (choose_priority,)
+
+
+@app.cell
+def _(choose_priority):
+    no_fit_sentence = "We need to be within walking distance of a commuter rail station."
+    choose_priority(no_fit_sentence)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **C4.** For `PRIORITY_SENTENCE = "We don't care about the price of the house, we just want to live around wealthy people."`, I predicted *highest income*, and that is what the model picked - the sentence is really a restatement of that label's definition.
+
+    For a sentence that fits none of the three labels, *"We need to be within walking distance of a commuter rail station."*, the model still picked one: *cheapest homes*. Nothing about commuter rail relates to that label - the model forced an answer instead of admitting none of the three fit.
+
+    To let it say that nothing fits, I would add a fourth label such as *none of these* to the list the model is allowed to reply with, and have `choose_priority` treat that label the same as an unmatched reply: show the buyer the three real options and ask them to pick the closest one, rather than silently sorting by a priority they never asked for.
+    """)
     return
 
 
@@ -727,10 +774,7 @@ def _(MODEL, client, norfolk_facts, numbers_not_given, text_of):
             model=MODEL,
             max_tokens=200,
             thinking={"type": "disabled"},
-            system=(
-                "Explain these facts to a home buyer in two sentences. "
-                "Use only the numbers given, and compute no new ones."
-            ),
+            system="Explain these facts to a home buyer in two sentences.",
             messages=[{"role": "user", "content": facts}],
         )
         return text_of(model_reply)
@@ -740,6 +784,16 @@ def _(MODEL, client, norfolk_facts, numbers_not_given, text_of):
         "explanation": norfolk_explanation,
         "numbers not in the facts": numbers_not_given(norfolk_explanation, norfolk_facts),
     }
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **C5.** Deleting *"and compute no new ones"* from the instructions changed the result: the explanation now says *"a difference of nearly $6,000 annually"*, a number the facts never state - it is the model subtracting $13,720 from $7,800 on its own. `numbers_not_given` catches this: it lists `["6,000"]`, since that number does not appear anywhere in `norfolk_facts`.
+
+    This is a good reminder: the subtraction is correct here, but our code did not compute it or check it, so it has not been verified the way the real facts were. The instruction *"compute no new ones"* exists to stop the model from doing arithmetic a person has not seen tested, even when it happens to get the arithmetic right.
+    """)
     return
 
 
@@ -755,6 +809,104 @@ def _(mo):
     5. In `explain_result`, delete *and compute no new ones*, and run it again. Does `numbers_not_given` list anything now?
 
     **Going further.** Ask your agent to add a third value, the number of bedrooms, to the JSON and to `check_values`.
+    """)
+    return
+
+
+@app.cell
+def _(count_next_letters, random):
+    coffee_drink_names = [
+        "latte",
+        "cappuccino",
+        "americano",
+        "espresso",
+        "mocha",
+        "macchiato",
+        "cortado",
+        "flat white",
+        "affogato",
+        "frappuccino",
+    ]
+
+    _coffee_counts = count_next_letters(coffee_drink_names, 2)
+    _generator = random.Random(1)
+    made_coffee_names = [
+        make_town_name(_coffee_counts, 2, 1.0, _generator) for _ in range(8)
+    ]
+    made_coffee_names
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **C1** I changed the sentence cell. It returns Worcester correctly
+    """)
+    return
+
+
+@app.cell
+def _(ask_for_values):
+    no_place_sentence = "We want a nice house with a big yard, budget about $600,000."
+    ask_for_values(no_place_sentence)[0]
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **C2.** The sentence `"We want a nice house with a big yard, budget about $600,000."` names no town and no county, yet the model still returned `{"price": 600000, "county": "Middlesex"}` - it picked a county anyway, instead of saying it does not know. This is a hallucination: the model is built to always produce an answer in the shape asked for, even with no real basis for it.
+
+    A product cannot show a guessed county as if it meant something. Before using the county, the code should check whether the sentence actually named a place - for example, by asking the model for a third field such as `"place_mentioned": true/false`, or just not trusting a county whenever the sentence is this vague, and asking the buyer to be more specific instead.
+    """)
+    return
+
+
+@app.cell
+def _(MODEL, SENTENCE, check_values, client, county_names, read_json, text_of):
+    _town_instructions = (
+        "Read what a home buyer wrote. Reply with JSON only, with two keys: "
+        '"price", the price of the house in dollars as a number, and '
+        '"town", one of these Massachusetts counties: ' + ", ".join(county_names) + "."
+    )
+
+    def _ask_with_town_wording(sentence):
+        model_reply = client.messages.create(
+            model=MODEL,
+            max_tokens=300,
+            thinking={"type": "disabled"},
+            system=_town_instructions,
+            messages=[{"role": "user", "content": sentence}],
+        )
+        return read_json(text_of(model_reply))
+
+    town_wording_values = _ask_with_town_wording(SENTENCE)
+    town_wording_values, check_values(town_wording_values)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **C3.** Changing the word *county* to *town* in the instructions (while still asking the model to answer with one of the 14 county names) made the model reply with a JSON key named `"town"` instead of `"county"`: `{"price": 425000, "town": "Worcester"}`. The model followed the wording exactly, even though the instructions still gave it only counties to choose from.
+
+    `check_values` did catch the problem, but not in the way you might expect: it still looks for `values.get("county")`, and since that key no longer exists, it reports `"not a county in the database: None"`. So the check caught *that* the reply was unusable, but only because the key name no longer matched what the rest of the code expected - a reminder that the instructions and the code that reads the reply have to agree on the exact key names.
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+ 
+    """)
+    return
+
+
+@app.cell
+def _(mo):
+    mo.md(r"""
+    **Going further.** The exercise suggests writing the names of something else into `town_names`, such as products from a store, to see what the model makes of them. Below, I use a short list of coffee drink names instead of town names, and run the same counting-and-writing steps on them (with new variable names, so nothing already defined is overwritten).
     """)
     return
 
